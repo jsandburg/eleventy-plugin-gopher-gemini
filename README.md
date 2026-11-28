@@ -22,7 +22,7 @@ Pin a released tag rather than tracking `main`, so a future breaking change
 doesn't silently break your build:
 
 ```bash
-npm install github:jsandburg/eleventy-plugin-gopher-gemini#v0.4.0
+npm install github:jsandburg/eleventy-plugin-gopher-gemini#v0.5.0
 ```
 
 ```js
@@ -195,7 +195,8 @@ eleventyConfig.addPlugin(gopherGemini, {
   imageSrcRewrite: (src) => src.replace(/^src\//, "/"),
 
   // Extend (or override) tag handling: name -> (args) => replacement
-  // Markdown, where args is the parsed argument list. Return null to strip.
+  // Markdown, where args is the parsed positional argument list (keyword
+  // arguments are on args.named). Return null to strip.
   shortcodes: {
     stamp: ([name]) => `![stamp](/stamps/${name}.png)`,
     youtube: () => null, // e.g. drop videos from text protocols entirely
@@ -274,14 +275,13 @@ image, so an image reference always becomes its own link line, and the
 client fetches it (and displays or downloads it) as a separate request:
 
 - `gopherItemType` maps file extensions to the Gopher item-type codes clients
-  use to decide how to handle the selector: `g` for GIF, `I` for other raster
-  images (and SVG), `s` for audio, `9` for other binary files, `h` for web and
-  other non-Gopher URLs, `1` for directories,
-  `0` for plain text.
-- `gemtext` and `gopherText` both pull `![alt](path)` image references out of
-  the running text and turn them into their own link line (`=> path alt` for
-  Gemini, an `[n]` citation for Gopher), the same way a regular link is
-  handled.
+  use to decide how to handle the selector: `g` for GIF, `I` for other
+  images (including SVG), `s` for audio, `9` for other binary files, `h` for
+  web and other non-Gopher URLs, `1` for directories, `0` for plain text.
+- `gemtext` and `gopherText` both pull `![alt](path)` and HTML `<img src>`
+  image references out of the running text and turn them into their own
+  link line (`=> path alt` for Gemini, an `[n]` citation for Gopher), the
+  same way a regular link is handled.
 - Copy the actual image files into your Gopher/Gemini output the same way you
   already do for the web build, e.g.:
 
@@ -392,8 +392,10 @@ npm test
 ```
 
 The test suite covers the `gemtext`/`gopherText`/`gopherItemType`/`hasOutput`
-conversion logic directly, plus an end-to-end test that runs a real Eleventy
-build against the plugin and inspects the emitted web/Gemini/Gopher output.
+conversion logic, shortcode-tag handling and the `gopherLink`/`gemLink`
+shortcodes directly, plus fuzz and timing tests for malformed input and an
+end-to-end test that runs a real Eleventy build against the plugin and
+inspects the emitted web/Gemini/Gopher output.
 
 ## License
 
