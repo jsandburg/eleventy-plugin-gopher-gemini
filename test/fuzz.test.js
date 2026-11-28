@@ -89,3 +89,17 @@ test("toGopherText never throws and always returns well-formed output, even at d
     }
   }
 });
+
+test("long runs of spaces, nested list indents and unclosed footnote refs convert in linear time", () => {
+  const inputs = [
+    "a" + " ".repeat(200000) + "b",
+    Array.from({ length: 2000 }, (_, i) => " ".repeat(i) + "- x").join("\n"),
+    "[^".repeat(100000),
+  ];
+  for (const input of inputs) {
+    const start = performance.now();
+    toGemtext(input);
+    toGopherText(input);
+    assert.ok(performance.now() - start < 2000, `slow on ${JSON.stringify(input.slice(0, 20))}`);
+  }
+});

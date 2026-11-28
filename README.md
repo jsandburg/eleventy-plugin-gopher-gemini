@@ -131,20 +131,34 @@ export default {
 
 The converters are line-based, not a full CommonMark parser. They handle:
 
-- ATX (`#`) and setext (`===` / `---` underline) headings, blockquotes,
-  thematic breaks, and bulleted and numbered lists (numbers are kept)
-- fenced code blocks (```` ``` ```` or `~~~`), passed through preformatted
+- ATX (`#`) and setext (`===` / `---` underline) headings, blockquotes and
+  thematic breaks
+- bulleted (`-`, `*`, `+`) and numbered (`1.`, `1)`) lists, nested by
+  indentation: Gopher text indents each level two more spaces; Gemtext,
+  whose lists are flat, prefixes a nested item with `- ` per level
+  (`* - nested`). A list item's continuation lines and indented
+  continuation paragraphs stay with it, and numbers are kept
+- fenced code blocks (```` ``` ```` or `~~~`) and indented (4-space or tab)
+  code blocks, passed through preformatted: in Gemtext inside a ```` ``` ````
+  block (an indented block loses its indent), in Gopher text verbatim (an
+  indented block keeps its indent, the only thing marking it as code)
 - paragraphs, with hard-wrapped source lines joined; a Markdown hard break
   (two trailing spaces or a trailing backslash) still starts a new line
 - inline links and images, reference-style links (`[text][ref]`),
   `<https://autolinks>`, and HTML `<a href>` / `<img src>`
 - a linked image, `[![alt](img)](url)`, as a single link to the outer `url`
   labelled with the alt text
+- footnotes (`text[^1]` with a `[^1]: note` definition anywhere, its
+  continuation lines indented): numbered in order of first reference and
+  listed under a `Footnotes:` line at the end, as `[1]` in Gemtext and as
+  `[^1]` in Gopher text (where `[1]` already cites a link). A reference with
+  no definition is left as written, and a definition nobody references is
+  dropped
 - tables, kept verbatim (inside a preformatted block in Gemtext)
 - other inline HTML tags and comments, which are dropped (their text stays)
 
-Not handled: nested list indentation, indented (4-space) code blocks, and
-footnotes, which come through as plain text.
+Multi-paragraph footnotes are joined into one paragraph, and code blocks
+nested inside list items are treated as list text.
 
 ## Shortcode tags in post markdown
 
@@ -164,9 +178,9 @@ reaches a reader. `{{ ... }}` expressions are stripped too, since there's no
 data to evaluate them against. Comments — Nunjucks `{# ... #}` and Liquid
 `{% comment %}...{% endcomment %}` — are removed **with their contents**, so
 private notes stay as hidden as they are on the web. Template syntax inside
-fenced code blocks, inline `` `code` `` spans or a `{% raw %}` block passes
-through verbatim, so a post *about* shortcodes can still show them. A
-`{#id}` heading attribute is removed on its own.
+fenced or indented code blocks, inline `` `code` `` spans or a `{% raw %}`
+block passes through verbatim, so a post *about* shortcodes can still show
+them. A `{#id}` heading attribute is removed on its own.
 
 Keyword arguments work too: `{% image src="src/images/frog.jpg", alt="a frog" %}`.
 Custom builders find them on `args.named` (e.g. `args.named.src`).
