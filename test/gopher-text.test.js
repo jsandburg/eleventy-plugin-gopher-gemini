@@ -198,3 +198,23 @@ test("a footnote's indented continuation paragraph is not taken for code", () =>
   const { body } = toGopherText("x[^n]\n\n[^n]: first\n\n    second");
   assert.equal(body, "x[^1]\n\nFootnotes:\n  [^1] first second\n");
 });
+
+test("an unindented line right after a footnote continues it lazily", () => {
+  const { body } = toGopherText("Text[^a] [x].\n\n[^a]: First note\ncontinues lazily.\n\n    And more.\n[x]: https://x.example\n# Heading");
+  assert.equal(
+    body,
+    "Text[^1] x [1].\n\nHEADING\n-------\n\nFootnotes:\n  [^1] First note continues lazily. And more.\n\nLinks:\n  [1] x - https://x.example\n"
+  );
+});
+
+test("nests a list item by its parent's text column, as CommonMark does", () => {
+  // "1. " puts the text at column 3, so a two-space bullet is a sibling
+  assert.equal(
+    toGopherText("1. one\n  - sibling\n1. two\n   - nested").body,
+    "  1. one\n  * sibling\n  1. two\n    * nested\n"
+  );
+});
+
+test("a ``` line inside an indented code block is code, not a fence", () => {
+  assert.equal(toGopherText("Intro.\n\n    ```\n    code\n\nAfter.").body, "Intro.\n\n    ```\n    code\n\nAfter.\n");
+});

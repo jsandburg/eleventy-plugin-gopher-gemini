@@ -242,6 +242,18 @@ test("wraps an indented code block in a preformatted block, without its indent",
   assert.equal(toGemtext("\tTabbed # code"), "```\nTabbed # code\n```\n");
 });
 
+test("a ``` line inside a code block is spaced so it doesn't end the block", () => {
+  assert.equal(toGemtext("Intro.\n\n    ```\n    code\n\nAfter."), "Intro.\n\n```\n ```\ncode\n```\n\nAfter.\n");
+  assert.equal(toGemtext("~~~\n```js\n~~~"), "```\n ```js\n```\n");
+});
+
+test("code in a list item is indented four columns past the item's text", () => {
+  assert.equal(
+    toGemtext("- item\n\n      code\n\n- two\n\n    paragraph"),
+    "* item\n\n```\ncode\n```\n\n* two\n\nparagraph\n"
+  );
+});
+
 test("an indented line under a paragraph continues it rather than starting code", () => {
   assert.equal(toGemtext("para\n    still para"), "para still para\n");
 });
@@ -251,6 +263,13 @@ test("numbers footnotes by first reference and lists them at the end", () => {
   assert.equal(
     toGemtext(md),
     "One[1] and two[2], again[1].\n\nFootnotes:\n[1] Second note, continued.\n[2] First note with a link.\n=> https://a.example a link\n"
+  );
+});
+
+test("an unindented line right after a footnote continues it lazily", () => {
+  assert.equal(
+    toGemtext("Text[^a].\n\n[^a]: First note\ncontinues lazily.\n\n    And more.\n# Heading"),
+    "Text[1].\n\n# Heading\n\nFootnotes:\n[1] First note continues lazily. And more.\n"
   );
 });
 
