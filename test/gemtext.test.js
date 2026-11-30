@@ -85,11 +85,9 @@ test("handles multiple links on the same line, in order", () => {
   );
 });
 
-test("does not flatten a nested list item's own marker", () => {
-  // Gemtext has no concept of nested lists; every marker just becomes a
-  // top-level "* " line, in source order.
-  const out = toGemtext("- parent\n  - nested");
-  assert.equal(out, "* parent\n* nested\n");
+test("shows a nested list item's depth, since Gemtext lists are flat", () => {
+  const out = toGemtext("- parent\n  - nested\n    1. deeper\n- back");
+  assert.equal(out, "* parent\n* - nested\n- - 1. deeper\n* back\n");
 });
 
 test("passes non-ASCII text through unchanged", () => {
@@ -225,4 +223,56 @@ test("emits a standalone link after the links of the text before it", () => {
 test("treats null or undefined input as empty", () => {
   assert.equal(toGemtext(null), "\n");
   assert.equal(toGemtext(undefined), "\n");
+});
+
+test("joins a list item's continuation lines, and keeps a continuation paragraph in the list", () => {
+  assert.equal(toGemtext("- one\n  more of one\n- two"), "* one more of one\n* two\n");
+  assert.equal(toGemtext("- one\n\n    still one\n\n  - nested"), "* one\n\nstill one\n\n* - nested\n");
+});
+
+test("a paragraph at the left margin ends the list", () => {
+  assert.equal(toGemtext("- a\n  - b\n\ntext\n\n  - c"), "* a\n* - b\n\ntext\n\n* c\n");
+});
+
+test("wraps an indented code block in a preformatted block, without its indent", () => {
+  assert.equal(
+    toGemtext("Example:\n\n    const x = 1;\n\n    if (x) y();\n\nafter"),
+    "Example:\n\n```\nconst x = 1;\n\nif (x) y();\n```\n\nafter\n"
+  );
+  assert.equal(toGemtext("\tTabbed # code"), "```\nTabbed # code\n```\n");
+});
+
+test("a ``` line inside a code block is spaced so it doesn't end the block", () => {
+  assert.equal(toGemtext("Intro.\n\n    ```\n    code\n\nAfter."), "Intro.\n\n```\n ```\ncode\n```\n\nAfter.\n");
+  assert.equal(toGemtext("~~~\n```js\n~~~"), "```\n ```js\n```\n");
+});
+
+test("code in a list item is indented four columns past the item's text", () => {
+  assert.equal(
+    toGemtext("- item\n\n      code\n\n- two\n\n    paragraph"),
+    "* item\n\n```\ncode\n```\n\n* two\n\nparagraph\n"
+  );
+});
+
+test("an indented line under a paragraph continues it rather than starting code", () => {
+  assert.equal(toGemtext("para\n    still para"), "para still para\n");
+});
+
+test("numbers footnotes by first reference and lists them at the end", () => {
+  const md = "One[^b] and two[^a], again[^b].\n\n[^a]: First *note* with [a link](https://a.example).\n[^b]: Second note,\n    continued.\n[^unused]: Dropped.";
+  assert.equal(
+    toGemtext(md),
+    "One[1] and two[2], again[1].\n\nFootnotes:\n[1] Second note, continued.\n[2] First note with a link.\n=> https://a.example a link\n"
+  );
+});
+
+test("an unindented line right after a footnote continues it lazily", () => {
+  assert.equal(
+    toGemtext("Text[^a].\n\n[^a]: First note\ncontinues lazily.\n\n    And more.\n# Heading"),
+    "Text[1].\n\n# Heading\n\nFootnotes:\n[1] First note continues lazily. And more.\n"
+  );
+});
+
+test("leaves an undefined footnote reference, or one in a code span, as written", () => {
+  assert.equal(toGemtext("a[^x] and `b[^y]`\n\n[^y]: note"), "a[^x] and b[^y]\n");
 });
