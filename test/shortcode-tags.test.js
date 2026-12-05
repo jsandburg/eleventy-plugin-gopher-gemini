@@ -180,3 +180,7 @@ test("unclosed comment openers are scanned in linear time", () => {
   convertShortcodes("{# ".repeat(200000) + "{% comment %} ".repeat(200000), {});
   assert.ok(performance.now() - start < 2000);
 });
+
+test("leaves template syntax inside an indented code block untouched", () => {
+  assert.equal(convertShortcodes("Example:\n\n    {% image \"a.jpg\" %}\n\ntext {% x %}", {}), "Example:\n\n    {% image \"a.jpg\" %}\n\ntext ");
+});

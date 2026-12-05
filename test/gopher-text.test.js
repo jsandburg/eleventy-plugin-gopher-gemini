@@ -79,9 +79,9 @@ test("numbers multiple links across a document in order, not per line", () => {
   ]);
 });
 
-test("does not flatten a nested list item's own marker", () => {
-  const { body } = toGopherText("- parent\n  - nested");
-  assert.equal(body, "  * parent\n  * nested\n");
+test("indents nested list items two spaces per level", () => {
+  const { body } = toGopherText("- parent\n  - nested\n    1. deeper\n  - sibling\n- back");
+  assert.equal(body, "  * parent\n    * nested\n      1. deeper\n    * sibling\n  * back\n");
 });
 
 test("passes non-ASCII text through unchanged", () => {
@@ -170,4 +170,51 @@ test("recognizes ~~~ fences", () => {
 
 test("treats null input as empty", () => {
   assert.equal(toGopherText(null).body, "\n");
+});
+
+test("aligns a list item's continuation lines and paragraphs under its text", () => {
+  assert.equal(
+    toGopherText("1. one\n   more\n\n   another para\n2. two").body,
+    "  1. one more\n\n     another para\n  2. two\n"
+  );
+});
+
+test("keeps an indented code block verbatim, indentation included", () => {
+  assert.equal(
+    toGopherText("Example:\n\n    const x = 1;   // a long comment that is not wrapped at all, ever, no matter what\n\nafter").body,
+    "Example:\n\n    const x = 1;   // a long comment that is not wrapped at all, ever, no matter what\n\nafter\n"
+  );
+});
+
+test("marks footnotes [^n] so they don't clash with link citations", () => {
+  const { body } = toGopherText("Text[^1] with [a link](https://a.example).\n\n[^1]: A note citing [b](https://b.example).");
+  assert.equal(
+    body,
+    "Text[^1] with a link [1].\n\nFootnotes:\n  [^1] A note citing b [2].\n\nLinks:\n  [1] a link - https://a.example\n  [2] b - https://b.example\n"
+  );
+});
+
+test("a footnote's indented continuation paragraph is not taken for code", () => {
+  const { body } = toGopherText("x[^n]\n\n[^n]: first\n\n    second");
+  assert.equal(body, "x[^1]\n\nFootnotes:\n  [^1] first second\n");
+});
+
+test("an unindented line right after a footnote continues it lazily", () => {
+  const { body } = toGopherText("Text[^a] [x].\n\n[^a]: First note\ncontinues lazily.\n\n    And more.\n[x]: https://x.example\n# Heading");
+  assert.equal(
+    body,
+    "Text[^1] x [1].\n\nHEADING\n-------\n\nFootnotes:\n  [^1] First note continues lazily. And more.\n\nLinks:\n  [1] x - https://x.example\n"
+  );
+});
+
+test("nests a list item by its parent's text column, as CommonMark does", () => {
+  // "1. " puts the text at column 3, so a two-space bullet is a sibling
+  assert.equal(
+    toGopherText("1. one\n  - sibling\n1. two\n   - nested").body,
+    "  1. one\n  * sibling\n  1. two\n    * nested\n"
+  );
+});
+
+test("a ``` line inside an indented code block is code, not a fence", () => {
+  assert.equal(toGopherText("Intro.\n\n    ```\n    code\n\nAfter.").body, "Intro.\n\n    ```\n    code\n\nAfter.\n");
 });

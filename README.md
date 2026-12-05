@@ -22,7 +22,7 @@ Pin a released tag rather than tracking `main`, so a future breaking change
 doesn't silently break your build:
 
 ```bash
-npm install github:jsandburg/eleventy-plugin-gopher-gemini#v0.4.0
+npm install github:jsandburg/eleventy-plugin-gopher-gemini#v0.5.0
 ```
 
 ```js
@@ -131,20 +131,34 @@ export default {
 
 The converters are line-based, not a full CommonMark parser. They handle:
 
-- ATX (`#`) and setext (`===` / `---` underline) headings, blockquotes,
-  thematic breaks, and bulleted and numbered lists (numbers are kept)
-- fenced code blocks (```` ``` ```` or `~~~`), passed through preformatted
+- ATX (`#`) and setext (`===` / `---` underline) headings, blockquotes and
+  thematic breaks
+- bulleted (`-`, `*`, `+`) and numbered (`1.`, `1)`) lists, nested by
+  indentation: Gopher text indents each level two more spaces; Gemtext,
+  whose lists are flat, prefixes a nested item with `- ` per level
+  (`* - nested`). A list item's continuation lines and indented
+  continuation paragraphs stay with it, and numbers are kept
+- fenced code blocks (```` ``` ```` or `~~~`) and indented (4-space or tab)
+  code blocks, passed through preformatted: in Gemtext inside a ```` ``` ````
+  block (an indented block loses its indent), in Gopher text verbatim (an
+  indented block keeps its indent, the only thing marking it as code)
 - paragraphs, with hard-wrapped source lines joined; a Markdown hard break
   (two trailing spaces or a trailing backslash) still starts a new line
 - inline links and images, reference-style links (`[text][ref]`),
   `<https://autolinks>`, and HTML `<a href>` / `<img src>`
 - a linked image, `[![alt](img)](url)`, as a single link to the outer `url`
   labelled with the alt text
+- footnotes (`text[^1]` with a `[^1]: note` definition anywhere, its
+  continuation lines indented): numbered in order of first reference and
+  listed under a `Footnotes:` line at the end, as `[1]` in Gemtext and as
+  `[^1]` in Gopher text (where `[1]` already cites a link). A reference with
+  no definition is left as written, and a definition nobody references is
+  dropped
 - tables, kept verbatim (inside a preformatted block in Gemtext)
 - other inline HTML tags and comments, which are dropped (their text stays)
 
-Not handled: nested list indentation, indented (4-space) code blocks, and
-footnotes, which come through as plain text.
+Multi-paragraph footnotes are joined into one paragraph, and code blocks
+nested inside list items are treated as list text.
 
 ## Shortcode tags in post markdown
 
@@ -164,9 +178,9 @@ reaches a reader. `{{ ... }}` expressions are stripped too, since there's no
 data to evaluate them against. Comments — Nunjucks `{# ... #}` and Liquid
 `{% comment %}...{% endcomment %}` — are removed **with their contents**, so
 private notes stay as hidden as they are on the web. Template syntax inside
-fenced code blocks, inline `` `code` `` spans or a `{% raw %}` block passes
-through verbatim, so a post *about* shortcodes can still show them. A
-`{#id}` heading attribute is removed on its own.
+fenced or indented code blocks, inline `` `code` `` spans or a `{% raw %}`
+block passes through verbatim, so a post *about* shortcodes can still show
+them. A `{#id}` heading attribute is removed on its own.
 
 Keyword arguments work too: `{% image src="src/images/frog.jpg", alt="a frog" %}`.
 Custom builders find them on `args.named` (e.g. `args.named.src`).
@@ -181,7 +195,8 @@ eleventyConfig.addPlugin(gopherGemini, {
   imageSrcRewrite: (src) => src.replace(/^src\//, "/"),
 
   // Extend (or override) tag handling: name -> (args) => replacement
-  // Markdown, where args is the parsed argument list. Return null to strip.
+  // Markdown, where args is the parsed positional argument list (keyword
+  // arguments are on args.named). Return null to strip.
   shortcodes: {
     stamp: ([name]) => `![stamp](/stamps/${name}.png)`,
     youtube: () => null, // e.g. drop videos from text protocols entirely
@@ -260,14 +275,13 @@ image, so an image reference always becomes its own link line, and the
 client fetches it (and displays or downloads it) as a separate request:
 
 - `gopherItemType` maps file extensions to the Gopher item-type codes clients
-  use to decide how to handle the selector: `g` for GIF, `I` for other raster
-  images (and SVG), `s` for audio, `9` for other binary files, `h` for web and
-  other non-Gopher URLs, `1` for directories,
-  `0` for plain text.
-- `gemtext` and `gopherText` both pull `![alt](path)` image references out of
-  the running text and turn them into their own link line (`=> path alt` for
-  Gemini, an `[n]` citation for Gopher), the same way a regular link is
-  handled.
+  use to decide how to handle the selector: `g` for GIF, `I` for other
+  images (including SVG), `s` for audio, `9` for other binary files, `h` for
+  web and other non-Gopher URLs, `1` for directories, `0` for plain text.
+- `gemtext` and `gopherText` both pull `![alt](path)` and HTML `<img src>`
+  image references out of the running text and turn them into their own
+  link line (`=> path alt` for Gemini, an `[n]` citation for Gopher), the
+  same way a regular link is handled.
 - Copy the actual image files into your Gopher/Gemini output the same way you
   already do for the web build, e.g.:
 
@@ -378,8 +392,10 @@ npm test
 ```
 
 The test suite covers the `gemtext`/`gopherText`/`gopherItemType`/`hasOutput`
-conversion logic directly, plus an end-to-end test that runs a real Eleventy
-build against the plugin and inspects the emitted web/Gemini/Gopher output.
+conversion logic, shortcode-tag handling and the `gopherLink`/`gemLink`
+shortcodes directly, plus fuzz and timing tests for malformed input and an
+end-to-end test that runs a real Eleventy build against the plugin and
+inspects the emitted web/Gemini/Gopher output.
 
 ## License
 
