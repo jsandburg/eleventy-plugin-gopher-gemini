@@ -141,7 +141,8 @@ The converters are line-based, not a full CommonMark parser. They handle:
 - fenced code blocks (```` ``` ```` or `~~~`) and indented (4-space or tab)
   code blocks, passed through preformatted: in Gemtext inside a ```` ``` ````
   block (an indented block loses its indent), in Gopher text verbatim (an
-  indented block keeps its indent, the only thing marking it as code)
+  indented block keeps its indent, the only thing marking it as code). Inside
+  a list item, an indented block starts four columns past the item's text
 - paragraphs, with hard-wrapped source lines joined; a Markdown hard break
   (two trailing spaces or a trailing backslash) still starts a new line
 - inline links and images, reference-style links (`[text][ref]`),
@@ -157,8 +158,7 @@ The converters are line-based, not a full CommonMark parser. They handle:
 - tables, kept verbatim (inside a preformatted block in Gemtext)
 - other inline HTML tags and comments, which are dropped (their text stays)
 
-Multi-paragraph footnotes are joined into one paragraph, and code blocks
-nested inside list items are treated as list text.
+Multi-paragraph footnotes are joined into one paragraph.
 
 ## Shortcode tags in post markdown
 
